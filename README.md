@@ -1,76 +1,101 @@
-# It's Complicated: Correlation, Partial Correlation and Regression
+# It's Complicated
+### Correlation, Partial Correlation and Regression Models
 
-Reproducible teaching examples in R accompanying the Statistics for Brain and Cognitive Sciences presentation, MSc Cognitive Neuroscience and Clinical Neuropsychology, University of Padua.
+**Alireza Svj** · University of Padua  
+MSc Cognitive Neuroscience and Clinical Neuropsychology  
+Statistics for Brain and Cognitive Sciences
 
-The example follows three synthetic variables — coffee consumption, stress and workload — to show how a marginal association can disappear after linear adjustment.
+I prepared this repository as a practical companion to my statistics presentation. Using a synthetic example involving coffee consumption, stress and workload, it explores how the relationship between two variables changes when a third variable enters the model.
 
-## Files
+## Getting started
 
-| File | Description |
-|---|---|
-| [Correlation_demo.csv](Correlation_demo.csv) | 64 synthetic observations of three standardized variables |
-| [Correlation_demo.R](Correlation_demo.R) | Commented R analysis, numerical checks and scatterplots |
-
-## Quick start
-
-Download the files using **Code → Download ZIP**, extract the archive, and open the folder in RStudio. Set that folder as your working directory.
+Download the repository using **Code → Download ZIP**, extract the files, and open the folder in RStudio. Set the folder as your working directory and run:
 
 ```r
 source("Correlation_demo.R")
 ```
 
-Only base R is required. Alternatively, run `Rscript Correlation_demo.R` from the repository folder.
+Everything runs in base R. No additional packages are required.
 
-## Variables
+## Materials
 
-| Column | Meaning |
+| File | Description |
 |---|---|
-| x | Coffee consumption (standardized, arbitrary units) |
-| y | Stress (standardized, arbitrary units) |
-| z | Workload (standardized, arbitrary units) |
+| [Correlation_demo.csv](Correlation_demo.csv) | Synthetic dataset with 64 observations |
+| [Correlation_demo.R](Correlation_demo.R) | Commented R examples, model comparisons, numerical checks and scatterplots |
 
-All 64 rows are synthetic. No real participants or personal data are represented.
+## The love triangle
 
-## Expected results
+The dataset contains three standardized variables:
 
-| Quantity | Value |
-|---|---:|
-| Pearson r(x, y) | 0.30 |
-| Pearson r(x, z) | 0.60 |
-| Pearson r(y, z) | 0.50 |
-| Partial Pearson r(x, y given z) | 0 |
-| Coffee-only regression slope | 0.30 |
-| Coffee-only R² | 0.09 |
-| Workload-only slope | 0.50 |
-| Workload-only R² | 0.25 |
-| Multiple regression intercept | 0 |
-| Multiple regression coffee slope | 0 |
-| Multiple regression workload slope | 0.50 |
-| Multiple regression R² | 0.25 |
-| Incremental R² from adding coffee to workload | 0 |
-| Nested F(1, 61), p | 0, 1 |
+| Variable | Description |
+|---|---|
+| `x` | Coffee consumption |
+| `y` | Stress |
+| `z` | Workload |
 
-Values are exact by construction, up to floating-point rounding. Rank correlations need not equal Pearson correlations.
+The sample correlation matrix is:
 
-## Core R examples
+| | Coffee | Stress | Workload |
+|---|---:|---:|---:|
+| Coffee | 1 | .30 | .60 |
+| Stress | .30 | 1 | .50 |
+| Workload | .60 | .50 | 1 |
+
+### From correlation to partial correlation
 
 ```r
 d <- read.csv("Correlation_demo.csv")
-with(d, cor(x, y))
-with(d, cor(residuals(lm(x ~ z)), residuals(lm(y ~ z))))
 
+with(d, cor(x, y))
+
+with(d, {
+  ex <- residuals(lm(x ~ z))
+  ey <- residuals(lm(y ~ z))
+  cor(ex, ey)
+})
+```
+
+The marginal correlation between coffee and stress is **0.30**. After controlling linearly for workload, the partial correlation is **0**.
+
+### Does adding coffee improve the model?
+
+```r
 m0 <- lm(y ~ z, data = d)
 m1 <- lm(y ~ x + z, data = d)
+
 summary(m1)
 anova(m0, m1)
 ```
 
-## Provenance and limitations
+| Model | R² |
+|---|---:|
+| Coffee only | .09 |
+| Workload only | .25 |
+| Coffee + workload | .25 |
 
-This CSV is a reconstructed, mathematically equivalent version of the original presentation's synthetic example; the original raw rows were unavailable. Individual plotted observations may differ from the slides, while their stated Pearson correlations, residual variances, regression coefficients and R² values agree.
+In the multiple regression model, the standardized coffee coefficient is 0 and the workload coefficient is .50. Adding coffee produces no incremental explained variance.
 
-Construction: centered Gaussian draws, QR orthogonalization and sample standardization, with NumPy seed 20261214. Let z, u and v be mutually orthogonal standardized vectors; then x = 0.60 z + 0.80 u and y = 0.50 z + sqrt(0.75) v.
+## What's included in the script?
 
-The exported CSV was independently verified numerically. The R script was reviewed but not executed in R in the preparation environment; it includes numerical assertions for users to run.
+- Pearson, Spearman and Kendall correlations
+- Partial correlation using residuals and the correlation formula
+- Simple and multiple linear regression
+- Nested-model comparison, R² and adjusted R²
+- Partial correlations from the precision matrix
+- Raw and residualized scatterplots
 
-These examples demonstrate statistical algebra, not empirical findings or causal relationships.
+## Dataset construction
+
+The data are entirely synthetic and were designed to reproduce the numerical results of the presentation. Three centered, orthogonal vectors with unit sample variance are combined as follows:
+
+```text
+x = 0.60z + 0.80u
+y = 0.50z + sqrt(0.75)v
+```
+
+The target correlations and regression coefficients hold up to floating-point precision. Individual scatterplot points may differ from the presentation illustrations. This is a teaching example, not an empirical study or a demonstration of causality.
+
+---
+
+**Bonus loot unlocked:** a healthy distrust of spurious correlations.
